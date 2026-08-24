@@ -448,6 +448,7 @@ module scm_port_4beat_prefetch_dedup #(
             pf_next_base_r <= {ADDR_W{1'b0}};
             pf_idx_r       <= 2'd0;
             pf_free_idx_r  <= 3'd0;
+            pf_hit_found_r <= 1'b0;
 
             Dout      <= {DATA_W*LINE_WORDS{1'b0}};
             DoutValid <= 1'b0;
