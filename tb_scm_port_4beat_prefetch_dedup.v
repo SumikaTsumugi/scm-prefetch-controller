@@ -6,6 +6,8 @@ module tb_scm_port_4beat_prefetch_dedup;
     localparam DATA_W     = 64;
     localparam LINE_WORDS = 4;
     localparam PF_DEPTH   = 8;
+    // 外部接口约束：每次读请求的 REN 必须连续覆盖两个时钟上升沿。
+    localparam REN_HOLD_CYCLES = 2;
 
     reg                     CLK;
     reg                     RSTn;
@@ -115,7 +117,7 @@ module tb_scm_port_4beat_prefetch_dedup;
         $display("---- TEST 1: line A ----");
         REN   = 1'b1;
         Raddr = 7'd10;
-        tick;   // 发 A
+        repeat (REN_HOLD_CYCLES) tick;
         REN   = 1'b0;
         tick;   // 收 A
         tick;   // 发/收 A+1
@@ -135,7 +137,7 @@ module tb_scm_port_4beat_prefetch_dedup;
         $display("---- TEST 3: line B ----");
         REN   = 1'b1;
         Raddr = 7'd20;
-        tick;
+        repeat (REN_HOLD_CYCLES) tick;
         REN   = 1'b0;
         tick;
         tick;
@@ -157,7 +159,7 @@ module tb_scm_port_4beat_prefetch_dedup;
         $display("---- TEST 5: pf hit on B+4 ----");
         REN   = 1'b1;
         Raddr = 7'd24; // B+4
-        tick;
+        repeat (REN_HOLD_CYCLES) tick;
         REN   = 1'b0;
         tick;
         tick;
