@@ -27,6 +27,10 @@ module scm_port_4beat_prefetch_dedup #(
     input                               mem_DoutValid
 );
 
+    // 输出 next-state：组合逻辑只计算下一值，时序逻辑统一更新端口。
+    reg [DATA_W*LINE_WORDS-1:0] Dout_n;
+    reg                         DoutValid_n;
+
     // =========================================================
     // 预取 buffer
     //
@@ -217,6 +221,10 @@ module scm_port_4beat_prefetch_dedup #(
         lane3_n        = lane3_r;
         pf_hit_found_n = pf_hit_found_r;
 
+        // 数据默认保持；有效信号默认拉低，仅在产生新结果时拉高一拍。
+        Dout_n      = Dout;
+        DoutValid_n = 1'b0;
+
         lane_ready_n = lane_ready_r;
 
         pf_busy_n      = pf_busy_r;
@@ -268,8 +276,8 @@ module scm_port_4beat_prefetch_dedup #(
 
                 lane_ready_n = 4'b0000;
 
-                Dout      = {lane3_n, lane2_n, lane1_n, lane0_n};
-                DoutValid = 1'b1;
+                Dout_n      = {lane3_n, lane2_n, lane1_n, lane0_n};
+                DoutValid_n = 1'b1;
                 pf_hit_found_n = 1'b0;
             end
         end
@@ -331,22 +339,19 @@ module scm_port_4beat_prefetch_dedup #(
                         2'd0: begin
                             lane0_n         = mem_Dout;
                             lane_ready_n[0] = 1'b1;
-                            DoutValid       = 1'b0;
                         end
                         2'd1: begin
                             lane1_n         = mem_Dout;
                             lane_ready_n[1] = 1'b1;
-                            DoutValid       = 1'b0;
                         end
                         2'd2: begin
                             lane2_n         = mem_Dout;
                             lane_ready_n[2] = 1'b1;
-                            DoutValid       = 1'b0;
                         end
                         2'd3: begin
                             lane3_n         = mem_Dout;
                             lane_ready_n[3] = 1'b1;
-                            DoutValid       = 1'b1;
+                            DoutValid_n     = 1'b1;
                         end
                     endcase
                 end
@@ -358,7 +363,6 @@ module scm_port_4beat_prefetch_dedup #(
                     // 这里没有做复杂替换策略，属于简单分配逻辑。
                     // -------------------------------------------------
                     lane_ready_n    = 4'b0000;
-                    DoutValid       = 1'b0;
                     // pf_insert_idx = 0;
                     // pf_free_found = 1'b0;
 
@@ -391,8 +395,8 @@ module scm_port_4beat_prefetch_dedup #(
                 if (&lane_ready_n) begin
                     // dout_locked_n = 1'b1;
                     // front_done_n  = 1'b1;
-                    Dout = {lane3_n, lane2_n, lane1_n, lane0_n};
-                    // DoutValid = 1'b1;
+                    Dout_n = {lane3_n, lane2_n, lane1_n, lane0_n};
+                    // DoutValid_n = 1'b1;
                 end
             end
             else begin
@@ -481,8 +485,8 @@ module scm_port_4beat_prefetch_dedup #(
             pf_free_idx_r  <= pf_free_idx_n;
             pf_hit_found_r <= pf_hit_found_n;
 
-            Dout      <= {lane3_r, lane2_r, lane1_r, lane0_r};
-            // DoutValid <= DoutValid;
+            Dout      <= Dout_n;
+            DoutValid <= DoutValid_n;
         end
     end
 endmodule
