@@ -399,9 +399,10 @@ module scm_port_4beat_prefetch_dedup #(
                 lane_ready_n = 4'b0;
             end
         end
-    end
 
-    always @(*) begin
+        // 当前 line 的最后一个 beat 发出并且计数器回绕时，
+        // 根据同周期的新请求决定下一拍是否继续前台读取。
+        // 将该判断放在主组合块末尾，明确它对 line_active_n 的最终优先级。
         if (beat_idx_n == 0 && beat_idx_r == 2'd3) begin
             if (!REN || (REN && pf_hit_exist && !wr_conflict_curline)) begin
                 line_active_n = 1'b0;
